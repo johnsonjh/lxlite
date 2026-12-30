@@ -16,6 +16,27 @@ Native build on Unix-like platforms:
 Build artifacts will be created in an appropriately named `./build/`
 subdirectory.
 
+## macOS builds
+
+On macOS, select the target with `FPCARCH` and `FPCOS`, just like for other
+cross-compilation targets. Use `aarch64` for Apple Silicon, `x86_64` for Intel,
+or `universal` to build both and combine them with `lipo`.
+Install Python 3, Free Pascal 3.2.2 with compiler support and RTL units for
+both `aarch64-darwin` and `x86_64-darwin`, and Xcode Command Line Tools
+(including `lipo`) first.
+
+```sh
+env FPCARCH=aarch64 FPCOS=darwin ./build.sh
+env FPCARCH=x86_64 FPCOS=darwin ./build.sh
+env FPCARCH=universal FPCOS=darwin ./build.sh
+```
+
+Architecture-specific binaries
+are written to `./build/darwin-aarch64/lxLite` and
+`./build/darwin-x86_64/lxLite`; the universal binary is written to
+`./build/darwin-universal/lxLite`. Each output directory also contains
+`lxLite.cfg`.
+
 ## Notes
 
 Other systems that offer **Free Pascal** (*e.g.*, AIX, OS/2, DOS, AmigaOS,
