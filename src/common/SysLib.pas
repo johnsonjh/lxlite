@@ -607,19 +607,45 @@ begin
   else tempFileName := R;
 end;
 
+{$ifdef DARWIN}
+function _NSGetExecutablePath(buf: PAnsiChar; var bufsize: Cardinal): LongInt; cdecl; external 'c' name '_NSGetExecutablePath';
+function c_realpath(path, resolved: PAnsiChar): PAnsiChar; cdecl; external 'c' name 'realpath';
+
+{ On macOS ParamStr(0) is just argv[0], which has no directory part when the }
+{ program is started via PATH. Ask the system for the real location instead, }
+{ and resolve symlinks (as /proc/self/exe does on Linux). }
+function ExecutableName : string;
+const
+ maxPathLen = 1024; { PATH_MAX }
+var
+ raw, resolved : array[0..maxPathLen - 1] of AnsiChar;
+ size          : Cardinal;
+begin
+ size := sizeOf(raw);
+ if _NSGetExecutablePath(@raw, size) <> 0
+  then ExecutableName := ParamStr(0)
+  else if c_realpath(@raw, @resolved) <> nil
+        then ExecutableName := StrPas(resolved)
+        else ExecutableName := StrPas(raw);
+end;
+{$else}
+function ExecutableName : string;
+begin
+ ExecutableName := ParamStr(0);
+end;
+{$endif}
+
+{ Directory of the executable including trailing delimiter, or an empty }
+{ string if it is unknown }
 Function SourcePath : string;
 var len   : integer;
     ename : string;
 begin
-  ename := ParamStr(0);
+  ename := ExecutableName;
   len := length(ename);
-  while len > 0 do
-    if ename[len] in ['\','/'] then
-    begin
-      SetLength(ename, len);
-      break;
-    end else 
-      dec(len);
+  while (len > 0) and not (ename[len] in ['\','/']) do
+    dec(len);
+  SetLength(ename, len);
   SourcePath := ename;
 end;
 procedure fSplit;
